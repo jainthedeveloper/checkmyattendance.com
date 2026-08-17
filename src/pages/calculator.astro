@@ -67,7 +67,7 @@ const faqSchema = {
 				<p class="caption-mono uppercase text-mute">Quick check</p>
 				<div class="mt-xs flex flex-wrap items-center gap-sm">
 					<select id="skip-subject" class="body-sm h-11 min-w-[160px] flex-1 rounded-sm border border-hairline bg-canvas px-sm text-ink"></select>
-					<button id="skip-check" type="button" class="button-md flex h-11 items-center rounded-sm bg-primary px-md text-on-primary">
+					<button id="skip-check" type="button" class="button-md flex h-11 items-center rounded-sm bg-primary px-md text-on-primary hover:bg-primary-hover">
 						Can I skip today?
 					</button>
 				</div>
@@ -94,13 +94,13 @@ const faqSchema = {
 					class="body-sm mt-sm h-28 w-full rounded-sm border border-hairline bg-canvas p-sm font-mono text-ink"
 				></textarea>
 				<div class="mt-sm flex flex-wrap gap-xs">
-					<button id="recovery-save-copy" type="button" class="button-md rounded-sm border border-hairline bg-canvas px-sm py-xs text-ink">
+					<button id="recovery-save-copy" type="button" class="button-md rounded-sm border border-hairline bg-canvas px-sm py-xs text-ink hover:bg-canvas-soft">
 						Save a copy
 					</button>
-					<button id="recovery-restore" type="button" class="hidden button-md rounded-sm border border-hairline bg-canvas px-sm py-xs text-ink">
+					<button id="recovery-restore" type="button" class="hidden button-md rounded-sm border border-hairline bg-canvas px-sm py-xs text-ink hover:bg-canvas-soft">
 						Restore earlier backup
 					</button>
-					<button id="recovery-reset" type="button" class="button-md rounded-sm border border-absent bg-canvas px-sm py-xs text-absent-deep">
+					<button id="recovery-reset" type="button" class="button-md rounded-sm border border-absent bg-canvas px-sm py-xs text-absent-deep hover:bg-absent-soft">
 						Start fresh
 					</button>
 				</div>
@@ -123,7 +123,7 @@ const faqSchema = {
 							<option value="90">90%</option>
 						</select>
 					</div>
-					<button id="add-row" type="button" class="button-md flex h-9 items-center gap-xs rounded-sm bg-primary px-sm text-on-primary">
+					<button id="add-row" type="button" class="button-md flex h-9 items-center gap-xs rounded-sm bg-primary px-sm text-on-primary hover:bg-primary-hover">
 						+ Add subject
 					</button>
 				</div>
@@ -146,6 +146,21 @@ const faqSchema = {
 				<div id="summary" class="flex flex-wrap items-center justify-between gap-sm border-t border-hairline bg-canvas-soft p-lg">
 					<span class="body-md-strong text-ink">Overall attendance</span>
 					<span id="summary-value" class="display-sm text-ink">—</span>
+				</div>
+				<div id="share-block" class="border-t border-hairline p-lg">
+					<p class="caption-mono uppercase text-mute">Share good news</p>
+					<div class="mt-xs flex flex-wrap items-center gap-sm">
+						<select id="share-subject" class="body-sm h-11 min-w-[180px] flex-1 rounded-sm border border-hairline bg-canvas px-sm text-ink"></select>
+						<button id="share-btn" type="button" class="button-md flex h-11 items-center rounded-sm bg-primary px-md text-on-primary hover:bg-primary-hover disabled:opacity-50">
+							Share
+						</button>
+					</div>
+					<p id="share-empty" class="hidden caption mt-sm text-mute">
+						Log a few more classes — once a subject is safely above target, you can share it here.
+					</p>
+					<button id="share-all-btn" type="button" class="caption mt-sm text-mute underline underline-offset-2 hover:text-ink">
+						Share full report instead
+					</button>
 				</div>
 				<p id="save-warning" class="hidden caption px-lg pb-sm text-absent-deep">
 					Couldn't save just now — try again in a moment.
@@ -216,8 +231,8 @@ const faqSchema = {
 		<td class="px-md py-xs" data-field="status"></td>
 		<td class="px-md py-xs">
 			<div class="flex flex-wrap gap-xs">
-				<button type="button" data-action="attend" class="body-sm-strong inline-flex min-h-11 items-center justify-center rounded-sm bg-present-soft px-sm text-present-deep">+ Attended</button>
-				<button type="button" data-action="miss" class="body-sm-strong inline-flex min-h-11 items-center justify-center rounded-sm bg-absent-soft px-sm text-absent-deep">+ Missed</button>
+				<button type="button" data-action="attend" class="body-sm-strong inline-flex min-h-11 items-center justify-center rounded-sm bg-present-soft px-sm text-present-deep hover:brightness-95">+ Attended</button>
+				<button type="button" data-action="miss" class="body-sm-strong inline-flex min-h-11 items-center justify-center rounded-sm bg-absent-soft px-sm text-absent-deep hover:brightness-95">+ Missed</button>
 			</div>
 			<div data-field="undo" class="mt-xs hidden flex flex-wrap items-center gap-xs">
 				<span class="caption text-mute">Logged.</span>
@@ -249,6 +264,10 @@ const faqSchema = {
 	const summaryValue = document.getElementById('summary-value') as HTMLElement;
 	const addRowBtn = document.getElementById('add-row') as HTMLButtonElement;
 	const exportBtn = document.getElementById('export-btn') as HTMLButtonElement;
+	const shareSubjectSelect = document.getElementById('share-subject') as HTMLSelectElement;
+	const shareBtn = document.getElementById('share-btn') as HTMLButtonElement;
+	const shareEmpty = document.getElementById('share-empty') as HTMLElement;
+	const shareAllBtn = document.getElementById('share-all-btn') as HTMLButtonElement;
 	const importBtn = document.getElementById('import-btn') as HTMLButtonElement;
 	const importFile = document.getElementById('import-file') as HTMLInputElement;
 	const importStatus = document.getElementById('import-status') as HTMLElement;
@@ -308,6 +327,317 @@ const faqSchema = {
 		a.remove();
 		URL.revokeObjectURL(url);
 	}
+
+	// Fixed light palette for the shared image — it must look the same regardless
+	// of the viewer's or sharer's active theme, so these are not the CSS tokens.
+	const SHARE_COLORS = {
+		canvas: '#ffffff',
+		canvasSoft: '#fafafa',
+		ink: '#171717',
+		mute: '#888888',
+		hairline: '#ebebeb',
+		present: '#0f7a3d',
+		presentSoft: '#d9f2e3',
+		presentDeep: '#0b5c2d',
+		absent: '#ee0000',
+		absentDeep: '#c50000',
+	};
+	const SHARE_SCALE = 2;
+	const SHARE_WIDTH = 540;
+
+	function truncateToWidth(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+		if (ctx.measureText(text).width <= maxWidth) return text;
+		let truncated = text;
+		while (truncated.length > 1 && ctx.measureText(`${truncated}…`).width > maxWidth) {
+			truncated = truncated.slice(0, -1);
+		}
+		return `${truncated}…`;
+	}
+
+	async function loadShareFonts() {
+		await Promise.all([
+			document.fonts.load('700 200px Geist'),
+			document.fonts.load('700 56px Geist'),
+			document.fonts.load('600 32px Geist'),
+			document.fonts.load('600 24px Geist'),
+			document.fonts.load('600 18px Geist'),
+			document.fonts.load('700 22px Geist'),
+			document.fonts.load('400 18px Geist'),
+			document.fonts.load('400 14px Geist'),
+			document.fonts.load('600 13px Geist'),
+			document.fonts.load('600 17px Geist'),
+		]);
+		await document.fonts.ready;
+	}
+
+	function drawShareFooter(ctx: CanvasRenderingContext2D, width: number, y: number, height: number) {
+		ctx.fillStyle = SHARE_COLORS.canvasSoft;
+		ctx.fillRect(0, y, width, height - y);
+		ctx.textAlign = 'center';
+		ctx.fillStyle = SHARE_COLORS.mute;
+		ctx.font = '400 14px Geist, sans-serif';
+		ctx.fillText('Free attendance calculator — no login', width / 2, y + 40);
+		ctx.fillStyle = SHARE_COLORS.ink;
+		ctx.font = '600 17px Geist, sans-serif';
+		ctx.fillText('checkmyattendance.com', width / 2, y + 66);
+		ctx.textAlign = 'left';
+	}
+
+	// Primary share output: the good news for ONE subject, headline-first.
+	// The number is the biggest thing on the card; name and percentage are
+	// supporting detail underneath it. Pure render — never mutates state.
+	async function buildSubjectShareCanvas(subjectIndex: number): Promise<HTMLCanvasElement> {
+		await loadShareFonts();
+
+		const subject = state.subjects[subjectIndex];
+		const t = target();
+		const percent = (subject.present / subject.total) * 100;
+		const missable = canMiss(subject.present, subject.total, t);
+		const label = subject.name.trim() || 'this subject';
+
+		const width = SHARE_WIDTH;
+		const height = 960;
+		const canvas = document.createElement('canvas');
+		canvas.width = width * SHARE_SCALE;
+		canvas.height = height * SHARE_SCALE;
+		const ctx = canvas.getContext('2d')!;
+		ctx.scale(SHARE_SCALE, SHARE_SCALE);
+		ctx.textBaseline = 'alphabetic';
+		ctx.textAlign = 'center';
+
+		ctx.fillStyle = SHARE_COLORS.canvasSoft;
+		ctx.fillRect(0, 0, width, height);
+
+		ctx.fillStyle = SHARE_COLORS.mute;
+		ctx.font = '600 13px Geist, sans-serif';
+		ctx.fillText('CHECKMYATTENDANCE.COM', width / 2, 64);
+
+		// Subject name pill
+		const pillText = truncateToWidth(ctx, label, width - 120);
+		ctx.font = '600 15px Geist, sans-serif';
+		const pillTextWidth = ctx.measureText(pillText).width;
+		const pillWidth = pillTextWidth + 48;
+		const pillX = (width - pillWidth) / 2;
+		ctx.fillStyle = SHARE_COLORS.presentSoft;
+		ctx.beginPath();
+		ctx.roundRect(pillX, 118, pillWidth, 40, 20);
+		ctx.fill();
+		ctx.fillStyle = SHARE_COLORS.presentDeep;
+		ctx.fillText(pillText, width / 2, 143);
+
+		ctx.fillStyle = SHARE_COLORS.mute;
+		ctx.font = '400 18px Geist, sans-serif';
+		ctx.fillText('I can still skip', width / 2, 240);
+
+		// The hero number — the whole point of the card.
+		ctx.fillStyle = SHARE_COLORS.present;
+		ctx.font = '700 200px Geist, sans-serif';
+		ctx.fillText(String(missable), width / 2, 460);
+
+		ctx.fillStyle = SHARE_COLORS.ink;
+		ctx.font = '600 32px Geist, sans-serif';
+		ctx.fillText(missable === 1 ? 'more class' : 'more classes', width / 2, 520);
+
+		ctx.strokeStyle = SHARE_COLORS.hairline;
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		ctx.moveTo(width / 2 - 60, 570.5);
+		ctx.lineTo(width / 2 + 60, 570.5);
+		ctx.stroke();
+
+		ctx.fillStyle = SHARE_COLORS.present;
+		ctx.font = '700 44px Geist, sans-serif';
+		ctx.fillText(`${percent.toFixed(1)}%`, width / 2, 650);
+
+		ctx.fillStyle = SHARE_COLORS.mute;
+		ctx.font = '400 15px Geist, sans-serif';
+		ctx.fillText(`attendance · ${t}% target`, width / 2, 676);
+
+		drawShareFooter(ctx, width, 800, height);
+		ctx.textAlign = 'left';
+
+		return canvas;
+	}
+
+	// Secondary share output: the full subject-by-subject report. Same math,
+	// no filtering — this is the "share everything, warts and all" option.
+	async function buildFullReportCanvas(): Promise<HTMLCanvasElement> {
+		await loadShareFonts();
+
+		const t = target();
+		const pad = 36;
+		const rowHeight = 74;
+		const headerHeight = 260;
+		const footerHeight = 100;
+		const width = SHARE_WIDTH;
+		const height = Math.max(700, headerHeight + state.subjects.length * rowHeight + footerHeight);
+
+		const canvas = document.createElement('canvas');
+		canvas.width = width * SHARE_SCALE;
+		canvas.height = height * SHARE_SCALE;
+		const ctx = canvas.getContext('2d')!;
+		ctx.scale(SHARE_SCALE, SHARE_SCALE);
+		ctx.textBaseline = 'alphabetic';
+
+		ctx.fillStyle = SHARE_COLORS.canvasSoft;
+		ctx.fillRect(0, 0, width, height);
+
+		ctx.fillStyle = SHARE_COLORS.canvas;
+		ctx.fillRect(0, 0, width, headerHeight);
+
+		ctx.fillStyle = SHARE_COLORS.mute;
+		ctx.font = '600 13px Geist, sans-serif';
+		ctx.fillText('CHECKMYATTENDANCE.COM', pad, 40);
+
+		ctx.fillStyle = SHARE_COLORS.ink;
+		ctx.font = '600 24px Geist, sans-serif';
+		ctx.fillText('My attendance', pad, 76);
+
+		let totalPresent = 0;
+		let totalClasses = 0;
+		state.subjects.forEach((s) => {
+			totalPresent += s.present;
+			totalClasses += s.total;
+		});
+		const overallPercent = totalClasses > 0 ? (totalPresent / totalClasses) * 100 : 0;
+		const overallSafe = overallPercent >= t;
+
+		ctx.fillStyle = totalClasses > 0 ? (overallSafe ? SHARE_COLORS.present : SHARE_COLORS.absent) : SHARE_COLORS.mute;
+		ctx.font = '700 56px Geist, sans-serif';
+		ctx.fillText(totalClasses > 0 ? `${overallPercent.toFixed(1)}%` : '—', pad, 158);
+
+		ctx.fillStyle = SHARE_COLORS.mute;
+		ctx.font = '400 14px Geist, sans-serif';
+		ctx.fillText(`Overall · Target ${t}%`, pad, 184);
+
+		ctx.strokeStyle = SHARE_COLORS.hairline;
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		ctx.moveTo(0, headerHeight + 0.5);
+		ctx.lineTo(width, headerHeight + 0.5);
+		ctx.stroke();
+
+		let y = headerHeight;
+		state.subjects.forEach((s) => {
+			ctx.fillStyle = SHARE_COLORS.canvas;
+			ctx.fillRect(0, y, width, rowHeight);
+			ctx.strokeStyle = SHARE_COLORS.hairline;
+			ctx.beginPath();
+			ctx.moveTo(0, y + rowHeight + 0.5);
+			ctx.lineTo(width, y + rowHeight + 0.5);
+			ctx.stroke();
+
+			const percent = s.total > 0 ? (s.present / s.total) * 100 : 0;
+			const safe = s.total > 0 && percent >= t;
+
+			ctx.textAlign = 'left';
+			ctx.fillStyle = SHARE_COLORS.ink;
+			ctx.font = '600 18px Geist, sans-serif';
+			ctx.fillText(truncateToWidth(ctx, s.name.trim() || 'Subject', width - pad * 2 - 110), pad, y + 32);
+
+			ctx.fillStyle = SHARE_COLORS.mute;
+			ctx.font = '400 14px Geist, sans-serif';
+			const hint =
+				s.total === 0
+					? 'No classes logged yet'
+					: safe
+						? `Can safely miss ${canMiss(s.present, s.total, t)} more`
+						: `Attend next ${needed(s.present, s.total, t)} to reach ${t}%`;
+			ctx.fillText(hint, pad, y + 54);
+
+			ctx.textAlign = 'right';
+			ctx.fillStyle = s.total === 0 ? SHARE_COLORS.mute : safe ? SHARE_COLORS.presentDeep : SHARE_COLORS.absentDeep;
+			ctx.font = '700 22px Geist, sans-serif';
+			ctx.fillText(s.total > 0 ? `${percent.toFixed(1)}%` : '—', width - pad, y + 42);
+
+			y += rowHeight;
+		});
+
+		drawShareFooter(ctx, width, y, height);
+
+		return canvas;
+	}
+
+	async function shareCanvas(canvas: HTMLCanvasElement, filename: string, shareText: string, triggerBtn: HTMLButtonElement) {
+		triggerBtn.disabled = true;
+		try {
+			const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+			if (!blob) return;
+			const file = new File([blob], filename, { type: 'image/png' });
+
+			if (navigator.share && navigator.canShare?.({ files: [file] })) {
+				await navigator.share({ files: [file], title: 'My attendance', text: shareText });
+				return;
+			}
+
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = filename;
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			URL.revokeObjectURL(url);
+		} catch (e) {
+			if (!(e instanceof DOMException && e.name === 'AbortError')) {
+				console.error('CheckMyAttendance: share failed —', e);
+			}
+		} finally {
+			triggerBtn.disabled = false;
+		}
+	}
+
+	// Only subjects with real room to spare are "good news" worth sharing —
+	// a subject at or below target has nothing to celebrate here.
+	function eligibleShareSubjects(): { index: number; subject: Subject; missable: number }[] {
+		const t = target();
+		return state.subjects
+			.map((subject, index) => ({ index, subject, missable: canMiss(subject.present, subject.total, t) }))
+			.filter(({ subject, missable }) => subject.total > 0 && missable > 0);
+	}
+
+	function populateShareSubjects() {
+		const prevValue = shareSubjectSelect.value;
+		const eligible = eligibleShareSubjects();
+		shareSubjectSelect.innerHTML = '';
+		eligible.forEach(({ index, subject, missable }) => {
+			const opt = document.createElement('option');
+			opt.value = String(index);
+			const name = subject.name.trim() || `Subject ${index + 1}`;
+			opt.textContent = `${name} — skip ${missable} more`;
+			shareSubjectSelect.appendChild(opt);
+		});
+
+		const hasEligible = eligible.length > 0;
+		shareSubjectSelect.classList.toggle('hidden', !hasEligible);
+		shareBtn.classList.toggle('hidden', !hasEligible);
+		shareEmpty.classList.toggle('hidden', hasEligible);
+
+		if (hasEligible) {
+			const stillValid = eligible.some(({ index }) => String(index) === prevValue);
+			shareSubjectSelect.value = stillValid ? prevValue : String(eligible[0].index);
+		}
+	}
+
+	shareBtn.addEventListener('click', async () => {
+		const idx = Number(shareSubjectSelect.value);
+		const subject = state.subjects[idx];
+		if (!subject) return;
+		const missable = canMiss(subject.present, subject.total, target());
+		const label = subject.name.trim() || 'this subject';
+		const canvas = await buildSubjectShareCanvas(idx);
+		await shareCanvas(
+			canvas,
+			'attendance-skip.png',
+			`I can skip ${missable} more classes in ${label} — checkmyattendance.com`,
+			shareBtn,
+		);
+	});
+
+	shareAllBtn.addEventListener('click', async () => {
+		const canvas = await buildFullReportCanvas();
+		await shareCanvas(canvas, 'attendance-report.png', 'My attendance — checkmyattendance.com', shareAllBtn);
+	});
 
 	function showRecoveryBanner(raw: string, recovery: StoredDataV2 | undefined) {
 		loadFailed = true;
@@ -477,6 +807,9 @@ const faqSchema = {
 		// would be actively misleading, so hide it until the user re-checks.
 		skipResult.classList.add('hidden');
 		skipNudge.classList.add('hidden');
+		// Eligibility for the share picker depends on live present/total/target,
+		// so it's refreshed here rather than only on build().
+		populateShareSubjects();
 	}
 
 	// Full table rebuild. Only on add / remove / first load.
