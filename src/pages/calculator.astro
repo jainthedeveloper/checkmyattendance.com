@@ -63,6 +63,24 @@ const faqSchema = {
 	</section>
 	<section class="px-md pb-5xl lg:px-lg">
 		<div class="mx-auto max-w-[900px]">
+			<div id="skip-block" class="mb-lg hidden rounded-md border border-hairline bg-canvas-soft p-lg">
+				<p class="caption-mono uppercase text-mute">Quick check</p>
+				<div class="mt-xs flex flex-wrap items-center gap-sm">
+					<select id="skip-subject" class="body-sm h-11 min-w-[160px] flex-1 rounded-sm border border-hairline bg-canvas px-sm text-ink"></select>
+					<button id="skip-check" type="button" class="button-md flex h-11 items-center rounded-sm bg-primary px-md text-on-primary">
+						Can I skip today?
+					</button>
+				</div>
+				<p id="skip-nudge" class="hidden caption mt-sm text-mute">
+					Log at least one class for this subject before checking.
+				</p>
+				<div id="skip-result" class="hidden mt-sm rounded-sm p-lg text-center" aria-live="polite">
+					<p id="skip-subject-label" class="caption-mono uppercase text-mute"></p>
+					<p id="skip-verdict" class="display-xl mt-xxs"></p>
+					<p id="skip-percent" class="display-sm mt-xxs"></p>
+					<p id="skip-detail" class="caption mt-sm text-mute"></p>
+				</div>
+			</div>
 			<div id="recovery-banner" class="mb-md hidden rounded-md border border-absent bg-absent-soft p-lg">
 				<p class="body-md-strong text-absent-deep">We couldn't open your saved attendance data</p>
 				<p class="body-sm mt-xs text-ink">
@@ -242,6 +260,15 @@ const faqSchema = {
 	const recoveryRestoreBtn = document.getElementById('recovery-restore') as HTMLButtonElement;
 	const recoveryRestoreHint = document.getElementById('recovery-restore-hint') as HTMLElement;
 	const recoveryResetBtn = document.getElementById('recovery-reset') as HTMLButtonElement;
+	const skipBlock = document.getElementById('skip-block') as HTMLElement;
+	const skipSubjectSelect = document.getElementById('skip-subject') as HTMLSelectElement;
+	const skipCheckBtn = document.getElementById('skip-check') as HTMLButtonElement;
+	const skipNudge = document.getElementById('skip-nudge') as HTMLElement;
+	const skipResult = document.getElementById('skip-result') as HTMLElement;
+	const skipSubjectLabel = document.getElementById('skip-subject-label') as HTMLElement;
+	const skipVerdict = document.getElementById('skip-verdict') as HTMLElement;
+	const skipPercent = document.getElementById('skip-percent') as HTMLElement;
+	const skipDetail = document.getElementById('skip-detail') as HTMLElement;
 
 	function freshDefaultState(): StoredDataV2 {
 		return { version: 2, subjects: DEFAULT_SUBJECTS.map((s) => ({ ...s })), target: DEFAULT_TARGET };
@@ -286,6 +313,7 @@ const faqSchema = {
 		loadFailed = true;
 		pendingRecovery = recovery;
 		calculatorCard.classList.add('hidden');
+		skipBlock.classList.add('hidden');
 		exportBtn.classList.add('hidden');
 		recoveryBanner.classList.remove('hidden');
 		recoveryRaw.value = raw;
@@ -339,6 +367,79 @@ const faqSchema = {
 		return `<span class="body-sm-strong inline-flex rounded-full px-sm py-[2px] ${cls}">${label}</span>`;
 	}
 
+	// Pure preview — reuses canMiss/needed, never touches state or storage.
+	function checkSkip() {
+		const idx = Number(skipSubjectSelect.value);
+		const subject = state.subjects[idx];
+		skipNudge.classList.add('hidden');
+		skipResult.classList.add('hidden');
+		if (!subject) return;
+
+		if (subject.total === 0) {
+			skipNudge.classList.remove('hidden');
+			return;
+		}
+
+		const t = target();
+		const label = subject.name.trim() || 'This subject';
+		const currentPercent = (subject.present / subject.total) * 100;
+		const resultingTotal = subject.total + 1;
+		const resultingPercent = (subject.present / resultingTotal) * 100;
+		const safe = resultingPercent >= t;
+
+		skipResult.classList.remove('hidden', 'bg-present-soft', 'bg-absent-soft');
+		skipVerdict.classList.remove('text-present-deep', 'text-absent-deep');
+		skipPercent.classList.remove('text-present-deep', 'text-absent-deep');
+
+		skipSubjectLabel.textContent = label;
+		skipPercent.textContent = `${resultingPercent.toFixed(1)}%`;
+
+		if (safe) {
+			skipResult.classList.add('bg-present-soft');
+			skipVerdict.classList.add('text-present-deep');
+			skipPercent.classList.add('text-present-deep');
+			skipVerdict.textContent = 'Yes';
+			skipDetail.textContent = `Still at or above your ${t}% target. Can safely miss ${canMiss(subject.present, resultingTotal, t)} more after that.`;
+		} else {
+			skipResult.classList.add('bg-absent-soft');
+			skipVerdict.classList.add('text-absent-deep');
+			skipPercent.classList.add('text-absent-deep');
+			skipVerdict.textContent = 'No';
+			if (currentPercent >= t) {
+				skipDetail.textContent = `That would drop you below your ${t}% target.`;
+			} else {
+				skipDetail.textContent = `Already below target at ${currentPercent.toFixed(1)}%. Attend next ${needed(subject.present, subject.total, t)} to reach ${t}%.`;
+			}
+		}
+	}
+
+	function refreshSkipSubjectLabel(index: number, name: string) {
+		const opt = skipSubjectSelect.options[index];
+		if (opt) opt.textContent = name.trim() || `Subject ${index + 1}`;
+	}
+
+	function populateSkipSubjects() {
+		const prevValue = skipSubjectSelect.value;
+		skipSubjectSelect.innerHTML = '';
+		state.subjects.forEach((s, i) => {
+			const opt = document.createElement('option');
+			opt.value = String(i);
+			opt.textContent = s.name.trim() || `Subject ${i + 1}`;
+			skipSubjectSelect.appendChild(opt);
+		});
+		skipNudge.classList.add('hidden');
+		skipResult.classList.add('hidden');
+
+		if (state.subjects.length === 0) {
+			skipBlock.classList.add('hidden');
+			return;
+		}
+		if (!loadFailed) skipBlock.classList.remove('hidden');
+
+		const prevIndex = Number(prevValue);
+		skipSubjectSelect.value = !Number.isNaN(prevIndex) && prevIndex < state.subjects.length ? prevValue : '0';
+	}
+
 	// Repaints only the derived cells of one row. Never touches the inputs,
 	// which is what keeps focus and the cursor position intact while typing.
 	function paintRow(node: HTMLElement, s: Subject) {
@@ -372,6 +473,10 @@ const faqSchema = {
 		});
 		summaryValue.textContent =
 			totalClasses > 0 ? `${((totalPresent / totalClasses) * 100).toFixed(1)}%` : '—';
+		// The underlying numbers may have just changed — a stale skip-check result
+		// would be actively misleading, so hide it until the user re-checks.
+		skipResult.classList.add('hidden');
+		skipNudge.classList.add('hidden');
 	}
 
 	// Full table rebuild. Only on add / remove / first load.
@@ -390,6 +495,7 @@ const faqSchema = {
 
 			nameInput.addEventListener('input', () => {
 				state.subjects[index].name = nameInput.value;
+				refreshSkipSubjectLabel(index, nameInput.value);
 				clearAllUndo();
 				save();
 			});
@@ -451,8 +557,16 @@ const faqSchema = {
 
 			rowsEl.appendChild(node);
 		});
+		populateSkipSubjects();
 		paint();
 	}
+
+	skipCheckBtn.addEventListener('click', checkSkip);
+
+	skipSubjectSelect.addEventListener('change', () => {
+		skipResult.classList.add('hidden');
+		skipNudge.classList.add('hidden');
+	});
 
 	addRowBtn.addEventListener('click', () => {
 		state.subjects.push({ name: `Subject ${state.subjects.length + 1}`, present: 0, total: 0 });
