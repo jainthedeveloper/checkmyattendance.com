@@ -118,7 +118,7 @@ const faqSchema = {
 								<th class="caption-mono w-24 px-md py-xs text-left uppercase text-mute">Total</th>
 								<th class="caption-mono w-20 px-md py-xs text-left uppercase text-mute">%</th>
 								<th class="caption-mono px-md py-xs text-left uppercase text-mute">Status</th>
-								<th class="caption-mono px-md py-xs text-left uppercase text-mute">Simulate</th>
+								<th class="caption-mono px-md py-xs text-left uppercase text-mute">Log</th>
 								<th class="w-10 px-md py-xs"></th>
 							</tr>
 						</thead>
@@ -197,9 +197,14 @@ const faqSchema = {
 		<td class="body-sm-strong px-md py-xs" data-field="percent">—</td>
 		<td class="px-md py-xs" data-field="status"></td>
 		<td class="px-md py-xs">
-			<div class="flex gap-xxs">
-				<button type="button" data-action="attend" class="caption rounded-full bg-present-soft px-xs py-[2px] text-present-deep">✓ Attend next</button>
-				<button type="button" data-action="miss" class="caption rounded-full bg-absent-soft px-xs py-[2px] text-absent-deep">✕ Miss next</button>
+			<div class="flex flex-wrap gap-xs">
+				<button type="button" data-action="attend" class="body-sm-strong inline-flex min-h-11 items-center justify-center rounded-sm bg-present-soft px-sm text-present-deep">+ Attended</button>
+				<button type="button" data-action="miss" class="body-sm-strong inline-flex min-h-11 items-center justify-center rounded-sm bg-absent-soft px-sm text-absent-deep">+ Missed</button>
+			</div>
+			<div data-field="undo" class="mt-xs hidden flex flex-wrap items-center gap-xs">
+				<span class="caption text-mute">Logged.</span>
+				<button type="button" data-action="undo" class="caption-mono text-ink underline hover:text-mute">Undo</button>
+				<button type="button" data-action="dismiss-undo" aria-label="Dismiss" class="caption text-mute hover:text-ink">×</button>
 			</div>
 		</td>
 		<td class="px-md py-xs text-right">
@@ -248,6 +253,22 @@ const faqSchema = {
 	let loadFailed = false;
 	let pendingRecovery: StoredDataV2 | undefined;
 	let resetArmed = false;
+
+	// Single-level undo: only the most recent +Attended/+Missed tap can be undone,
+	// and it's in-memory only (a reload forgets it, by design).
+	let lastAction: { index: number; present: number; total: number } | null = null;
+
+	function clearAllUndo() {
+		lastAction = null;
+		rowsEl.querySelectorAll('[data-field="undo"]').forEach((el) => el.classList.add('hidden'));
+	}
+
+	function logAction(index: number) {
+		lastAction = { index, present: state.subjects[index].present, total: state.subjects[index].total };
+		rowsEl.querySelectorAll('[data-field="undo"]').forEach((el) => el.classList.add('hidden'));
+		const node = rowsEl.children[index] as HTMLElement | undefined;
+		node?.querySelector('[data-field="undo"]')?.classList.remove('hidden');
+	}
 
 	function downloadTextFile(filename: string, content: string) {
 		const blob = new Blob([content], { type: 'application/json' });
@@ -355,6 +376,7 @@ const faqSchema = {
 
 	// Full table rebuild. Only on add / remove / first load.
 	function build() {
+		lastAction = null;
 		rowsEl.innerHTML = '';
 		state.subjects.forEach((subject, index) => {
 			const node = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
@@ -368,22 +390,26 @@ const faqSchema = {
 
 			nameInput.addEventListener('input', () => {
 				state.subjects[index].name = nameInput.value;
+				clearAllUndo();
 				save();
 			});
 
 			presentInput.addEventListener('input', () => {
 				state.subjects[index].present = Math.max(0, Number(presentInput.value) || 0);
+				clearAllUndo();
 				save();
 				paint();
 			});
 
 			totalInput.addEventListener('input', () => {
 				state.subjects[index].total = Math.max(0, Number(totalInput.value) || 0);
+				clearAllUndo();
 				save();
 				paint();
 			});
 
 			node.querySelector('[data-action="attend"]')?.addEventListener('click', () => {
+				logAction(index);
 				state.subjects[index].present += 1;
 				state.subjects[index].total += 1;
 				presentInput.value = String(state.subjects[index].present);
@@ -393,15 +419,32 @@ const faqSchema = {
 			});
 
 			node.querySelector('[data-action="miss"]')?.addEventListener('click', () => {
+				logAction(index);
 				state.subjects[index].total += 1;
 				totalInput.value = String(state.subjects[index].total);
 				save();
 				paint();
 			});
 
+			node.querySelector('[data-action="undo"]')?.addEventListener('click', () => {
+				if (!lastAction || lastAction.index !== index) return;
+				state.subjects[index].present = lastAction.present;
+				state.subjects[index].total = lastAction.total;
+				presentInput.value = String(state.subjects[index].present);
+				totalInput.value = String(state.subjects[index].total);
+				clearAllUndo();
+				save();
+				paint();
+			});
+
+			node.querySelector('[data-action="dismiss-undo"]')?.addEventListener('click', () => {
+				clearAllUndo();
+			});
+
 			node.querySelector('[data-action="remove"]')?.addEventListener('click', () => {
 				state.subjects.splice(index, 1);
 				if (!state.subjects.length) state.subjects = [{ name: 'Subject 1', present: 0, total: 0 }];
+				clearAllUndo();
 				save();
 				build();
 			});
@@ -413,6 +456,7 @@ const faqSchema = {
 
 	addRowBtn.addEventListener('click', () => {
 		state.subjects.push({ name: `Subject ${state.subjects.length + 1}`, present: 0, total: 0 });
+		clearAllUndo();
 		save();
 		build();
 	});
