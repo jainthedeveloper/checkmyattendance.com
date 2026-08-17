@@ -63,6 +63,34 @@ const faqSchema = {
 	</section>
 	<section class="px-md pb-5xl lg:px-lg">
 		<div class="mx-auto max-w-[900px]">
+			<div id="recovery-banner" class="mb-md hidden rounded-md border border-absent bg-absent-soft p-lg">
+				<p class="body-md-strong text-absent-deep">We couldn't open your saved attendance data</p>
+				<p class="body-sm mt-xs text-ink">
+					Nothing has been changed or deleted — your data is still sitting exactly where it was.
+					Here's what's saved on this device, so you can keep a copy before doing anything else.
+					You don't need to understand it — just keep it safe.
+				</p>
+				<textarea
+					id="recovery-raw"
+					readonly
+					class="body-sm mt-sm h-28 w-full rounded-sm border border-hairline bg-canvas p-sm font-mono text-ink"
+				></textarea>
+				<div class="mt-sm flex flex-wrap gap-xs">
+					<button id="recovery-save-copy" type="button" class="button-md rounded-sm border border-hairline bg-canvas px-sm py-xs text-ink">
+						Save a copy
+					</button>
+					<button id="recovery-restore" type="button" class="hidden button-md rounded-sm border border-hairline bg-canvas px-sm py-xs text-ink">
+						Restore earlier backup
+					</button>
+					<button id="recovery-reset" type="button" class="button-md rounded-sm border border-absent bg-canvas px-sm py-xs text-absent-deep">
+						Start fresh
+					</button>
+				</div>
+				<p id="recovery-restore-hint" class="hidden caption mt-xs text-mute">
+					We also found an earlier backup on this device that looks fine.
+				</p>
+			</div>
+			<div id="calculator-card">
 			<Card variant="marketing-lg" class="p-0! overflow-hidden">
 				<div class="flex flex-wrap items-center justify-between gap-sm border-b border-hairline p-lg">
 					<div class="flex items-center gap-sm">
@@ -101,7 +129,24 @@ const faqSchema = {
 					<span class="body-md-strong text-ink">Overall attendance</span>
 					<span id="summary-value" class="display-sm text-ink">—</span>
 				</div>
+				<p id="save-warning" class="hidden caption px-lg pb-sm text-absent-deep">
+					Couldn't save just now — try again in a moment.
+				</p>
 			</Card>
+			</div>
+			<div class="mt-lg border-t border-hairline pt-md">
+				<p class="caption-mono uppercase text-mute">Backup & restore</p>
+				<div class="mt-xs flex flex-wrap items-center gap-sm">
+					<button id="export-btn" type="button" class="caption text-mute underline underline-offset-2 hover:text-ink">
+						Export your data
+					</button>
+					<button id="import-btn" type="button" class="caption text-mute underline underline-offset-2 hover:text-ink">
+						Import a backup
+					</button>
+					<input id="import-file" type="file" accept="application/json" class="hidden" />
+				</div>
+				<p id="import-status" class="hidden caption mt-xs"></p>
+			</div>
 		</div>
 	</section>
 	<section class="px-md py-4xl lg:px-lg">
@@ -163,34 +208,90 @@ const faqSchema = {
 	</tr>
 </template>
 <script>
+	import {
+		type StoredDataV2,
+		DEFAULT_SUBJECTS,
+		DEFAULT_TARGET,
+		loadFromStorage,
+		saveToStorage,
+		parseStoredData,
+		exportFileName,
+	} from '../lib/calculatorStorage';
+
 	type Subject = { name: string; present: number; total: number };
 
-	const STORAGE_KEY = 'cma-calculator-subjects';
 	const rowsEl = document.getElementById('rows') as HTMLTableSectionElement;
 	const template = document.getElementById('row-template') as HTMLTemplateElement;
 	const targetSelect = document.getElementById('target') as HTMLSelectElement;
 	const summaryValue = document.getElementById('summary-value') as HTMLElement;
 	const addRowBtn = document.getElementById('add-row') as HTMLButtonElement;
+	const exportBtn = document.getElementById('export-btn') as HTMLButtonElement;
+	const importBtn = document.getElementById('import-btn') as HTMLButtonElement;
+	const importFile = document.getElementById('import-file') as HTMLInputElement;
+	const importStatus = document.getElementById('import-status') as HTMLElement;
+	const saveWarning = document.getElementById('save-warning') as HTMLElement;
+	const calculatorCard = document.getElementById('calculator-card') as HTMLElement;
+	const recoveryBanner = document.getElementById('recovery-banner') as HTMLElement;
+	const recoveryRaw = document.getElementById('recovery-raw') as HTMLTextAreaElement;
+	const recoverySaveCopyBtn = document.getElementById('recovery-save-copy') as HTMLButtonElement;
+	const recoveryRestoreBtn = document.getElementById('recovery-restore') as HTMLButtonElement;
+	const recoveryRestoreHint = document.getElementById('recovery-restore-hint') as HTMLElement;
+	const recoveryResetBtn = document.getElementById('recovery-reset') as HTMLButtonElement;
 
-	function load(): Subject[] {
-		try {
-			const raw = localStorage.getItem(STORAGE_KEY);
-			if (raw) {
-				const parsed = JSON.parse(raw);
-				if (Array.isArray(parsed) && parsed.length) return parsed;
-			}
-		} catch {}
-		return [{ name: 'Subject 1', present: 0, total: 0 }];
+	function freshDefaultState(): StoredDataV2 {
+		return { version: 2, subjects: DEFAULT_SUBJECTS.map((s) => ({ ...s })), target: DEFAULT_TARGET };
 	}
 
 	// Single source of truth in memory. localStorage is only ever written to,
 	// never read on every keystroke.
-	let subjects: Subject[] = load();
+	let state: StoredDataV2 = freshDefaultState();
+	let loadFailed = false;
+	let pendingRecovery: StoredDataV2 | undefined;
+	let resetArmed = false;
 
+	function downloadTextFile(filename: string, content: string) {
+		const blob = new Blob([content], { type: 'application/json' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = filename;
+		document.body.appendChild(a);
+		a.click();
+		a.remove();
+		URL.revokeObjectURL(url);
+	}
+
+	function showRecoveryBanner(raw: string, recovery: StoredDataV2 | undefined) {
+		loadFailed = true;
+		pendingRecovery = recovery;
+		calculatorCard.classList.add('hidden');
+		exportBtn.classList.add('hidden');
+		recoveryBanner.classList.remove('hidden');
+		recoveryRaw.value = raw;
+		recoveryRestoreBtn.classList.toggle('hidden', !recovery);
+		recoveryRestoreHint.classList.toggle('hidden', !recovery);
+	}
+
+	function hideRecoveryBanner() {
+		loadFailed = false;
+		pendingRecovery = undefined;
+		resetArmed = false;
+		recoveryResetBtn.textContent = 'Start fresh';
+		calculatorCard.classList.remove('hidden');
+		exportBtn.classList.remove('hidden');
+		recoveryBanner.classList.add('hidden');
+	}
+
+	// Never called unless a read has already succeeded (or the user has made an
+	// explicit recovery choice), so this never overwrites real data with a default.
 	function save() {
+		if (loadFailed) return;
 		try {
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
-		} catch {}
+			saveToStorage(state);
+			saveWarning.classList.add('hidden');
+		} catch {
+			saveWarning.classList.remove('hidden');
+		}
 	}
 
 	function target(): number {
@@ -242,7 +343,7 @@ const faqSchema = {
 	function paint() {
 		let totalPresent = 0;
 		let totalClasses = 0;
-		subjects.forEach((s, i) => {
+		state.subjects.forEach((s, i) => {
 			const node = rowsEl.children[i] as HTMLElement | undefined;
 			if (node) paintRow(node, s);
 			totalPresent += s.present;
@@ -255,7 +356,7 @@ const faqSchema = {
 	// Full table rebuild. Only on add / remove / first load.
 	function build() {
 		rowsEl.innerHTML = '';
-		subjects.forEach((subject, index) => {
+		state.subjects.forEach((subject, index) => {
 			const node = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
 			const nameInput = node.querySelector('[data-field="name"]') as HTMLInputElement;
 			const presentInput = node.querySelector('[data-field="present"]') as HTMLInputElement;
@@ -266,41 +367,41 @@ const faqSchema = {
 			totalInput.value = String(subject.total);
 
 			nameInput.addEventListener('input', () => {
-				subjects[index].name = nameInput.value;
+				state.subjects[index].name = nameInput.value;
 				save();
 			});
 
 			presentInput.addEventListener('input', () => {
-				subjects[index].present = Math.max(0, Number(presentInput.value) || 0);
+				state.subjects[index].present = Math.max(0, Number(presentInput.value) || 0);
 				save();
 				paint();
 			});
 
 			totalInput.addEventListener('input', () => {
-				subjects[index].total = Math.max(0, Number(totalInput.value) || 0);
+				state.subjects[index].total = Math.max(0, Number(totalInput.value) || 0);
 				save();
 				paint();
 			});
 
 			node.querySelector('[data-action="attend"]')?.addEventListener('click', () => {
-				subjects[index].present += 1;
-				subjects[index].total += 1;
-				presentInput.value = String(subjects[index].present);
-				totalInput.value = String(subjects[index].total);
+				state.subjects[index].present += 1;
+				state.subjects[index].total += 1;
+				presentInput.value = String(state.subjects[index].present);
+				totalInput.value = String(state.subjects[index].total);
 				save();
 				paint();
 			});
 
 			node.querySelector('[data-action="miss"]')?.addEventListener('click', () => {
-				subjects[index].total += 1;
-				totalInput.value = String(subjects[index].total);
+				state.subjects[index].total += 1;
+				totalInput.value = String(state.subjects[index].total);
 				save();
 				paint();
 			});
 
 			node.querySelector('[data-action="remove"]')?.addEventListener('click', () => {
-				subjects.splice(index, 1);
-				if (!subjects.length) subjects = [{ name: 'Subject 1', present: 0, total: 0 }];
+				state.subjects.splice(index, 1);
+				if (!state.subjects.length) state.subjects = [{ name: 'Subject 1', present: 0, total: 0 }];
 				save();
 				build();
 			});
@@ -311,12 +412,74 @@ const faqSchema = {
 	}
 
 	addRowBtn.addEventListener('click', () => {
-		subjects.push({ name: `Subject ${subjects.length + 1}`, present: 0, total: 0 });
+		state.subjects.push({ name: `Subject ${state.subjects.length + 1}`, present: 0, total: 0 });
 		save();
 		build();
 	});
 
-	targetSelect.addEventListener('change', paint);
+	targetSelect.addEventListener('change', () => {
+		state.target = target();
+		save();
+		paint();
+	});
 
-	build();
+	function adoptState(data: StoredDataV2) {
+		state = data;
+		hideRecoveryBanner();
+		targetSelect.value = String(state.target);
+		save();
+		build();
+	}
+
+	exportBtn.addEventListener('click', () => {
+		downloadTextFile(exportFileName(), JSON.stringify(state, null, 2));
+	});
+
+	importBtn.addEventListener('click', () => importFile.click());
+
+	importFile.addEventListener('change', async () => {
+		const file = importFile.files?.[0];
+		importFile.value = '';
+		if (!file) return;
+		const text = await file.text();
+		const result = parseStoredData(text);
+		importStatus.classList.remove('hidden');
+		if ('data' in result) {
+			adoptState(result.data);
+			importStatus.textContent = 'Backup loaded.';
+			importStatus.classList.remove('text-absent-deep');
+			importStatus.classList.add('text-present-deep');
+		} else {
+			importStatus.textContent = "That file doesn't look like a CheckMyAttendance backup. Nothing was changed.";
+			importStatus.classList.remove('text-present-deep');
+			importStatus.classList.add('text-absent-deep');
+		}
+	});
+
+	recoverySaveCopyBtn.addEventListener('click', () => {
+		downloadTextFile(exportFileName(), recoveryRaw.value);
+	});
+
+	recoveryRestoreBtn.addEventListener('click', () => {
+		if (pendingRecovery) adoptState(pendingRecovery);
+	});
+
+	recoveryResetBtn.addEventListener('click', () => {
+		if (!resetArmed) {
+			resetArmed = true;
+			recoveryResetBtn.textContent = 'Are you sure? This clears everything above';
+			return;
+		}
+		adoptState(freshDefaultState());
+	});
+
+	const loadResult = loadFromStorage();
+	if (loadResult.ok) {
+		state = loadResult.data;
+		targetSelect.value = String(state.target);
+		build();
+	} else {
+		console.error('CheckMyAttendance: could not load saved attendance data —', loadResult.error);
+		showRecoveryBanner(loadResult.raw, loadResult.recovery);
+	}
 </script>
