@@ -1,0 +1,39 @@
+---
+interface Props {
+	variant?: 'primary' | 'secondary';
+	size?: 'md' | 'sm';
+	href?: string;
+	type?: 'button' | 'submit' | 'reset';
+	class?: string;
+	id?: string;
+}
+
+const {
+	variant = 'primary',
+	size = 'md',
+	href,
+	type = 'button',
+	class: className = '',
+	id,
+} = Astro.props;
+
+const base =
+	'inline-flex items-center justify-center gap-xs rounded-pill transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 disabled:pointer-events-none';
+
+const variants = {
+	primary: 'bg-primary text-on-primary hover:bg-primary-hover',
+	secondary: 'bg-canvas text-ink shadow-card hover:bg-canvas-soft-2',
+};
+
+const sizes = {
+	md: 'button-lg h-12 px-lg',
+	sm: 'button-md h-8 px-sm',
+};
+
+const classes = `${base} ${variants[variant]} ${sizes[size]} ${className}`;
+const Tag = href ? 'a' : 'button';
+---
+
+<Tag class={classes} href={href} type={href ? undefined : type} id={id}>
+	<slot />
+</Tag>

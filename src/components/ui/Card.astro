@@ -1,0 +1,18 @@
+---
+interface Props {
+	variant?: 'marketing' | 'marketing-lg' | 'soft';
+	class?: string;
+}
+
+const { variant = 'marketing', class: className = '' } = Astro.props;
+
+const variants = {
+	marketing: 'bg-canvas rounded-md p-lg shadow-card',
+	'marketing-lg': 'bg-canvas rounded-lg p-xl shadow-card-lg',
+	soft: 'bg-canvas-soft rounded-md p-lg',
+};
+---
+
+<div class={`${variants[variant]} ${className}`}>
+	<slot />
+</div>

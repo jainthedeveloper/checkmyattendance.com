@@ -1,0 +1,129 @@
+---
+export const prerender = true;
+
+import MarketingLayout from '../layouts/MarketingLayout.astro';
+
+const LAST_UPDATED = 'August 16, 2026';
+const CONTACT_EMAIL = 'hello@checkmyattendance.com';
+---
+
+<MarketingLayout
+	title="Privacy Policy"
+	description="How CheckMyAttendance collects, stores, and uses your data. Learn what's saved locally in your browser and what's stored if you sign in with Google."
+	keywords="checkmyattendance privacy policy, attendance calculator privacy"
+	noindex={false}
+>
+	<section class="px-md py-4xl lg:px-lg">
+		<div class="mx-auto max-w-[760px]">
+			<h1 class="display-xl text-ink">Privacy Policy</h1>
+			<p class="body-sm mt-sm text-mute">Last updated: {LAST_UPDATED}</p>
+
+			<div class="body-md mt-2xl flex flex-col gap-lg text-body">
+				<p>
+					CheckMyAttendance ("we," "us," or "our") operates the attendance calculator available
+					at checkmyattendance.com (the "Service"). This page explains what information the
+					Service collects, how it's used, and the choices you have. We built this Service to
+					need as little of your data as possible, and this policy reflects that.
+				</p>
+
+				<div>
+					<h2 class="display-sm text-ink">1. Information we collect</h2>
+					<p class="mt-xs">
+						<strong class="text-ink">Locally stored calculator data.</strong> The subjects, class
+						counts, and target percentage you enter into the calculator are saved directly in
+						your browser's local storage. This data never leaves your device unless you choose to
+						sign in with Google (see below). We do not receive or have access to it.
+					</p>
+					<p class="mt-xs">
+						<strong class="text-ink">Google sign-in (optional).</strong> If you choose to sign in
+						with Google, we receive your Google account's name, email address, and profile
+						identifier through Google's authentication service (Firebase Authentication). This is
+						used solely to identify your account and sync your calculator data — the same
+						subjects, counts, and target you'd otherwise store locally — to our database
+						(Firebase Firestore) so it's available if you use the Service on another device.
+					</p>
+					<p class="mt-xs">
+						<strong class="text-ink">Standard technical data.</strong> Like most websites, our
+						hosting provider may automatically log standard technical information — IP address,
+						browser type, pages visited, and timestamps — for security and reliability purposes.
+					</p>
+				</div>
+
+				<div>
+					<h2 class="display-sm text-ink">2. How we use information</h2>
+					<p class="mt-xs">We use the information described above only to:</p>
+					<ul class="mt-xs list-disc pl-lg">
+						<li>Run the calculator and keep your subjects saved between visits.</li>
+						<li>Sync your data across devices if you sign in with Google.</li>
+						<li>Maintain the security and reliability of the Service.</li>
+					</ul>
+					<p class="mt-xs">
+						We do not sell your data, use it for advertising, or share it with third parties
+						beyond the service providers named in this policy.
+					</p>
+				</div>
+
+				<div>
+					<h2 class="display-sm text-ink">3. Cookies &amp; local storage</h2>
+					<p class="mt-xs">
+						The Service uses your browser's local storage to remember your calculator data and
+						theme preference (light or dark). It does not use tracking or advertising cookies. If
+						you sign in with Google, Firebase Authentication may set cookies necessary to keep
+						you signed in.
+					</p>
+				</div>
+
+				<div>
+					<h2 class="display-sm text-ink">4. Third-party services</h2>
+					<p class="mt-xs">
+						We use Google Firebase (Authentication and Firestore) to provide optional sign-in and
+						cross-device sync. Google's use of this data is governed by
+						<a
+							href="https://policies.google.com/privacy"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="text-ink underline underline-offset-2"
+						>Google's Privacy Policy</a>. Using the calculator without signing in does not send
+						any data to Google or Firebase.
+					</p>
+				</div>
+
+				<div>
+					<h2 class="display-sm text-ink">5. Data retention &amp; deletion</h2>
+					<p class="mt-xs">
+						Locally stored data stays on your device until you clear your browser's storage or
+						uninstall the browser. If you signed in with Google and want your cloud-synced data
+						deleted, email us at the address below and we'll remove it.
+					</p>
+				</div>
+
+				<div>
+					<h2 class="display-sm text-ink">6. Children's privacy</h2>
+					<p class="mt-xs">
+						The Service is intended for students of any age tracking their own attendance and
+						does not knowingly collect personal information from children beyond what's described
+						above. If you believe a child has provided us personal information through Google
+						sign-in, contact us and we'll delete it.
+					</p>
+				</div>
+
+				<div>
+					<h2 class="display-sm text-ink">7. Changes to this policy</h2>
+					<p class="mt-xs">
+						We may update this policy from time to time. Changes take effect when posted on this
+						page, with the "Last updated" date revised accordingly.
+					</p>
+				</div>
+
+				<div>
+					<h2 class="display-sm text-ink">8. Contact us</h2>
+					<p class="mt-xs">
+						Questions about this policy? Email us at
+						<a href={`mailto:${CONTACT_EMAIL}`} class="text-ink underline underline-offset-2">{CONTACT_EMAIL}</a>
+						or visit our <a href="/contact" class="text-ink underline underline-offset-2">contact page</a>.
+					</p>
+				</div>
+			</div>
+		</div>
+	</section>
+</MarketingLayout>

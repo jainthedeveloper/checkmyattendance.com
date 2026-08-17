@@ -1,0 +1,23 @@
+---
+import Layout from './Layout.astro';
+import NavBar from '../components/marketing/NavBar.astro';
+import Footer from '../components/marketing/Footer.astro';
+
+interface Props {
+	title: string;
+	description?: string;
+	keywords?: string;
+	noindex?: boolean;
+}
+
+const { title, description, keywords, noindex } = Astro.props;
+---
+
+<Layout title={title} description={description} keywords={keywords} noindex={noindex}>
+	<slot name="head" slot="head" />
+	<NavBar />
+	<main>
+		<slot />
+	</main>
+	<Footer />
+</Layout>

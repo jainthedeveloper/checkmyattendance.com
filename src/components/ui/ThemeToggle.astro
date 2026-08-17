@@ -1,0 +1,22 @@
+<button
+	type="button"
+	aria-label="Toggle dark mode"
+	class="theme-toggle flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-hairline text-ink hover:bg-canvas-soft"
+>
+	<svg class="block dark:hidden" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+		<path d="M13.5 8.79A5.5 5.5 0 117.21 2.5a4.5 4.5 0 006.29 6.29z" stroke-linecap="round" stroke-linejoin="round" />
+	</svg>
+	<svg class="hidden dark:block" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+		<circle cx="8" cy="8" r="3" />
+		<path d="M8 1v1.5M8 13.5V15M15 8h-1.5M2.5 8H1M12.6 3.4l-1.06 1.06M4.46 11.54l-1.06 1.06M12.6 12.6l-1.06-1.06M4.46 4.46L3.4 3.4" stroke-linecap="round" />
+	</svg>
+</button>
+
+<script>
+	document.querySelectorAll<HTMLButtonElement>('.theme-toggle').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			const isDark = document.documentElement.classList.toggle('dark');
+			localStorage.setItem('theme', isDark ? 'dark' : 'light');
+		});
+	});
+</script>

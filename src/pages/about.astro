@@ -1,0 +1,64 @@
+---
+export const prerender = true;
+
+import MarketingLayout from '../layouts/MarketingLayout.astro';
+import Badge from '../components/ui/Badge.astro';
+---
+
+<MarketingLayout
+	title="About Us"
+	description="CheckMyAttendance is a free, multi-subject attendance calculator built for students. Learn why we built it and how it helps you stay above your attendance target."
+	keywords="about checkmyattendance, attendance calculator about, who made checkmyattendance"
+>
+	<section class="px-md py-4xl lg:px-lg">
+		<div class="mx-auto max-w-[760px] text-center">
+			<Badge variant="banner">About us</Badge>
+			<h1 class="display-xl mt-lg text-ink">Built by students, for students.</h1>
+			<p class="body-lg mx-auto mt-sm max-w-[600px] text-body">
+				CheckMyAttendance exists because doing attendance math by hand, for every subject, every
+				week, is a waste of time.
+			</p>
+		</div>
+	</section>
+
+	<section class="px-md pb-5xl lg:px-lg">
+		<div class="mx-auto max-w-[760px]">
+			<div class="body-md flex flex-col gap-md text-body">
+				<p>
+					Most attendance calculators handle one subject at a time: type in "present" and
+					"total," get a percentage, done. That works fine if you only care about a single class.
+					It falls apart the moment you're juggling five or six subjects a semester, each with a
+					different number of classes held, and a college that only tells you your standing once
+					it's already too late to fix it.
+				</p>
+				<p>
+					We built CheckMyAttendance to answer the actual question students have: "across
+					everything I'm enrolled in, where do I stand, and what do I need to do about it?" Add
+					every subject once, set the target percentage your college requires, and the whole
+					picture updates itself every time you update a number — no spreadsheet, no manual
+					recalculation, no losing track of which subject is quietly slipping below 75%.
+				</p>
+				<h2 class="display-sm mt-md text-ink">What we believe</h2>
+				<p>
+					A tool like this should be fast, free, and honest about what it does with your data.
+					There's no account wall between you and the calculator — it works the moment you open it,
+					saves your subjects in your own browser, and only asks for a Google sign-in if you
+					want your numbers to follow you across devices. Nothing is sold, nothing is tracked
+					beyond what's needed to make the calculator work.
+				</p>
+				<h2 class="display-sm mt-md text-ink">Who it's for</h2>
+				<p>
+					Students at any school, college, or university with an attendance requirement — 60%,
+					75%, 80%, or whatever your institution enforces. If you've ever opened a calculator app
+					mid-lecture to work out whether you can afford to skip the next class, this is the tool
+					built for that exact moment.
+				</p>
+				<p>
+					Have feedback or found something broken?
+					<a href="/contact" class="text-ink underline underline-offset-2">Get in touch</a> —
+					we read every message.
+				</p>
+			</div>
+		</div>
+	</section>
+</MarketingLayout>

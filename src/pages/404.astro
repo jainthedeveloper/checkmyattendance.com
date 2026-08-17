@@ -1,0 +1,28 @@
+---
+export const prerender = true;
+
+import MarketingLayout from '../layouts/MarketingLayout.astro';
+import Badge from '../components/ui/Badge.astro';
+import Button from '../components/ui/Button.astro';
+---
+
+<MarketingLayout
+	title="Page Not Found"
+	description="The page you're looking for doesn't exist. Head back to CheckMyAttendance to calculate your attendance."
+	noindex={true}
+>
+	<section class="px-md py-4xl lg:px-lg">
+		<div class="mx-auto max-w-[600px] text-center">
+			<Badge variant="banner">404</Badge>
+			<h1 class="display-xl mt-lg text-ink">This page took an unexcused absence.</h1>
+			<p class="body-lg mx-auto mt-sm max-w-[480px] text-body">
+				We couldn't find the page you were looking for. It may have been moved, renamed, or never
+				existed in the first place.
+			</p>
+			<div class="mt-lg flex flex-wrap items-center justify-center gap-sm">
+				<Button href="/" size="md">Back to home</Button>
+				<Button href="/calculator" variant="secondary" size="md">Open the calculator</Button>
+			</div>
+		</div>
+	</section>
+</MarketingLayout>

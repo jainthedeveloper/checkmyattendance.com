@@ -1,0 +1,322 @@
+---
+export const prerender = true;
+import MarketingLayout from '../layouts/MarketingLayout.astro';
+import Card from '../components/ui/Card.astro';
+import FaqAccordion from '../components/marketing/FaqAccordion.astro';
+const faqs = [
+	{
+		q: 'Can I use this as a monthly attendance calculator?',
+		a: 'Yes. Just update the "Present" and "Total" numbers for each subject at the end of every month (or after every class) and the percentage recalculates instantly. Your data is saved automatically, so you can keep adding to the same running total all semester instead of restarting a monthly count from zero.',
+	},
+	{
+		q: 'How do I use this as an 80% attendance calculator?',
+		a: 'Set the "Target attendance" dropdown at the top of the calculator to 80%. Every subject will then show whether it\'s on track or below target against an 80% cutoff, along with exactly how many classes you can safely miss or need to attend to reach 80%.',
+	},
+	{
+		q: 'How do I use this as a 75% attendance calculator?',
+		a: '75% is the default target, since it\'s the minimum most colleges and universities require. Enter how many classes you\'ve attended and how many were held for each subject, and the calculator shows your percentage against the 75% cutoff along with how many classes you can miss while staying above it.',
+	},
+	{
+		q: '75 percent attendance calculator: how many days can I miss?',
+		a: 'It depends on how many total classes have been held so far. Enter your present and total counts and the calculator works out the exact number for you under "Can safely miss" — this changes as your total class count grows, so check back after each class rather than calculating it once.',
+	},
+	{
+		q: 'How do I calculate attendance percentage?',
+		a: 'Attendance percentage is (classes attended ÷ total classes held) × 100. For example, attending 45 out of 60 classes held gives (45 ÷ 60) × 100 = 75%. This calculator applies that formula automatically for every subject and updates it live as you add classes.',
+	},
+	{
+		q: 'Is this an attendance calculator app?',
+		a: 'It works like one but doesn\'t require installing anything. CheckMyAttendance runs entirely in your browser, saves your subjects locally so they\'re there when you come back, and works the same on mobile or desktop — without an app store download or account.',
+	},
+	{
+		q: 'What is the attendance calculator formula?',
+		a: 'The core formula is: Attendance % = (Classes Attended ÷ Total Classes Held) × 100. To find how many classes you can safely miss while staying at or above a target percentage, the calculator solves for the largest n where Present ÷ (Total + n) ≥ Target ÷ 100 — and for how many you need to attend, the smallest n where (Present + n) ÷ (Total + n) ≥ Target ÷ 100.',
+	},
+];
+const faqSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'FAQPage',
+	mainEntity: faqs.map((f) => ({
+		'@type': 'Question',
+		name: f.q,
+		acceptedAnswer: { '@type': 'Answer', text: f.a },
+	})),
+};
+---
+<MarketingLayout
+	title="Attendance Calculator — Track Every Subject, Free & Online"
+	description="Calculate your attendance percentage across every subject, see how many classes you can safely miss, and simulate attending or skipping your next class — free, online, no login."
+	keywords="attendance calculator, 75 attendance calculator, attendance calculator app, kl attendance calculator, attendance calculator online, college attendance calculator, 75 percent attendance calculator"
+>
+	<Fragment slot="head">
+		<script type="application/ld+json" set:html={JSON.stringify(faqSchema)} is:inline />
+	</Fragment>
+	<section class="px-md py-4xl lg:px-lg">
+		<div class="mx-auto max-w-[900px] text-center">
+			<h1 class="display-xl text-ink">Attendance calculator — track every subject at once</h1>
+			<p class="body-lg mx-auto mt-sm max-w-[600px] text-body">
+				Enter how many classes you've attended and how many were held. See your percentage per
+				subject, how many classes you can safely miss, and how many you need to attend to hit
+				your target — updated live, saved in your browser.
+			</p>
+		</div>
+	</section>
+	<section class="px-md pb-5xl lg:px-lg">
+		<div class="mx-auto max-w-[900px]">
+			<Card variant="marketing-lg" class="p-0! overflow-hidden">
+				<div class="flex flex-wrap items-center justify-between gap-sm border-b border-hairline p-lg">
+					<div class="flex items-center gap-sm">
+						<label for="target" class="body-sm-strong text-ink">Target attendance</label>
+						<select id="target" class="body-sm h-9 rounded-sm border border-hairline bg-canvas px-sm text-ink">
+							<option value="60">60%</option>
+							<option value="65">65%</option>
+							<option value="70">70%</option>
+							<option value="75" selected>75%</option>
+							<option value="80">80%</option>
+							<option value="85">85%</option>
+							<option value="90">90%</option>
+						</select>
+					</div>
+					<button id="add-row" type="button" class="button-md flex h-9 items-center gap-xs rounded-sm bg-primary px-sm text-on-primary">
+						+ Add subject
+					</button>
+				</div>
+				<div class="overflow-x-auto">
+					<table class="w-full min-w-[720px] border-collapse">
+						<thead>
+							<tr class="border-b border-hairline bg-canvas-soft">
+								<th class="caption-mono px-md py-xs text-left uppercase text-mute">Subject</th>
+								<th class="caption-mono w-24 px-md py-xs text-left uppercase text-mute">Present</th>
+								<th class="caption-mono w-24 px-md py-xs text-left uppercase text-mute">Total</th>
+								<th class="caption-mono w-20 px-md py-xs text-left uppercase text-mute">%</th>
+								<th class="caption-mono px-md py-xs text-left uppercase text-mute">Status</th>
+								<th class="caption-mono px-md py-xs text-left uppercase text-mute">Simulate</th>
+								<th class="w-10 px-md py-xs"></th>
+							</tr>
+						</thead>
+						<tbody id="rows"></tbody>
+					</table>
+				</div>
+				<div id="summary" class="flex flex-wrap items-center justify-between gap-sm border-t border-hairline bg-canvas-soft p-lg">
+					<span class="body-md-strong text-ink">Overall attendance</span>
+					<span id="summary-value" class="display-sm text-ink">—</span>
+				</div>
+			</Card>
+		</div>
+	</section>
+	<section class="px-md py-4xl lg:px-lg">
+		<div class="mx-auto max-w-[760px]">
+			<h2 class="display-lg text-ink">How to calculate your attendance percentage</h2>
+			<p class="body-lg mt-sm text-body">
+				Attendance percentage is <strong>(classes attended ÷ total classes held) × 100</strong>.
+				Attend 45 out of 60 classes and you're at 75%. The calculator above applies this to every
+				subject at once and updates the moment you change a number, so you never have to work it
+				out by hand.
+			</p>
+			<h2 class="display-lg mt-3xl text-ink">How many classes can you safely miss?</h2>
+			<p class="body-lg mt-sm text-body">
+				Your percentage drops every time a class is held and you are absent. The "Can safely miss"
+				number is the largest count of upcoming classes you can skip while still staying at or
+				above your target. It shrinks as the semester goes on, so check it after each class
+				rather than calculating it once at the start.
+			</p>
+			<h2 class="display-lg mt-3xl text-ink">Setting a 75% or 80% target</h2>
+			<p class="body-lg mt-sm text-body">
+				75% is the default because it is the minimum most colleges and universities require for
+				exam eligibility. Some courses need 80% or 85%. Change the "Target attendance" dropdown
+				and every subject re-evaluates against the new cutoff instantly — no need to reset your
+				numbers.
+			</p>
+		</div>
+	</section>
+	<section id="faq" class="bg-canvas-soft px-md py-5xl lg:px-lg">
+		<div class="mx-auto max-w-[760px]">
+			<h2 class="display-lg text-ink">FAQ</h2>
+			<div class="mt-xl">
+				<FaqAccordion faqs={faqs} />
+			</div>
+		</div>
+	</section>
+</MarketingLayout>
+<template id="row-template">
+	<tr class="border-b border-hairline last:border-0" data-row>
+		<td class="px-md py-xs">
+			<input data-field="name" type="text" placeholder="Subject" class="body-sm w-full rounded-sm border border-hairline px-sm py-1" />
+		</td>
+		<td class="px-md py-xs">
+			<input data-field="present" type="number" min="0" value="0" class="body-sm w-20 rounded-sm border border-hairline px-sm py-1" />
+		</td>
+		<td class="px-md py-xs">
+			<input data-field="total" type="number" min="0" value="0" class="body-sm w-20 rounded-sm border border-hairline px-sm py-1" />
+		</td>
+		<td class="body-sm-strong px-md py-xs" data-field="percent">—</td>
+		<td class="px-md py-xs" data-field="status"></td>
+		<td class="px-md py-xs">
+			<div class="flex gap-xxs">
+				<button type="button" data-action="attend" class="caption rounded-full bg-present-soft px-xs py-[2px] text-present-deep">✓ Attend next</button>
+				<button type="button" data-action="miss" class="caption rounded-full bg-absent-soft px-xs py-[2px] text-absent-deep">✕ Miss next</button>
+			</div>
+		</td>
+		<td class="px-md py-xs text-right">
+			<button type="button" data-action="remove" aria-label="Remove subject" class="text-mute hover:text-ink">×</button>
+		</td>
+	</tr>
+</template>
+<script>
+	type Subject = { name: string; present: number; total: number };
+
+	const STORAGE_KEY = 'cma-calculator-subjects';
+	const rowsEl = document.getElementById('rows') as HTMLTableSectionElement;
+	const template = document.getElementById('row-template') as HTMLTemplateElement;
+	const targetSelect = document.getElementById('target') as HTMLSelectElement;
+	const summaryValue = document.getElementById('summary-value') as HTMLElement;
+	const addRowBtn = document.getElementById('add-row') as HTMLButtonElement;
+
+	function load(): Subject[] {
+		try {
+			const raw = localStorage.getItem(STORAGE_KEY);
+			if (raw) {
+				const parsed = JSON.parse(raw);
+				if (Array.isArray(parsed) && parsed.length) return parsed;
+			}
+		} catch {}
+		return [{ name: 'Subject 1', present: 0, total: 0 }];
+	}
+
+	// Single source of truth in memory. localStorage is only ever written to,
+	// never read on every keystroke.
+	let subjects: Subject[] = load();
+
+	function save() {
+		try {
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+		} catch {}
+	}
+
+	function target(): number {
+		return Number(targetSelect.value);
+	}
+
+	// Largest n where present / (total + n) >= t/100
+	function canMiss(present: number, total: number, t: number): number {
+		if (total === 0 || t <= 0) return 0;
+		return Math.max(0, Math.floor((present * 100) / t + 1e-9) - total);
+	}
+
+	// Smallest n where (present + n) / (total + n) >= t/100
+	function needed(present: number, total: number, t: number): number {
+		if (t >= 100) return 0;
+		const g = t / 100;
+		return Math.max(0, Math.ceil((g * total - present) / (1 - g) - 1e-9));
+	}
+
+	function statusBadge(percent: number, t: number): string {
+		const safe = percent >= t;
+		const cls = safe ? 'bg-present-soft text-present-deep' : 'bg-absent-soft text-absent-deep';
+		const label = safe ? '✓ On track' : '✕ Below target';
+		return `<span class="body-sm-strong inline-flex rounded-full px-sm py-[2px] ${cls}">${label}</span>`;
+	}
+
+	// Repaints only the derived cells of one row. Never touches the inputs,
+	// which is what keeps focus and the cursor position intact while typing.
+	function paintRow(node: HTMLElement, s: Subject) {
+		const t = target();
+		const percentCell = node.querySelector('[data-field="percent"]') as HTMLElement;
+		const statusCell = node.querySelector('[data-field="status"]') as HTMLElement;
+
+		if (s.total > 0) {
+			const percent = (s.present / s.total) * 100;
+			percentCell.textContent = `${percent.toFixed(1)}%`;
+			const hint =
+				percent < t
+					? `Attend next ${needed(s.present, s.total, t)} to reach ${t}%`
+					: `Can safely miss ${canMiss(s.present, s.total, t)} more`;
+			statusCell.innerHTML =
+				statusBadge(percent, t) + `<div class="caption mt-1 text-mute">${hint}</div>`;
+		} else {
+			percentCell.textContent = '—';
+			statusCell.innerHTML = '';
+		}
+	}
+
+	function paint() {
+		let totalPresent = 0;
+		let totalClasses = 0;
+		subjects.forEach((s, i) => {
+			const node = rowsEl.children[i] as HTMLElement | undefined;
+			if (node) paintRow(node, s);
+			totalPresent += s.present;
+			totalClasses += s.total;
+		});
+		summaryValue.textContent =
+			totalClasses > 0 ? `${((totalPresent / totalClasses) * 100).toFixed(1)}%` : '—';
+	}
+
+	// Full table rebuild. Only on add / remove / first load.
+	function build() {
+		rowsEl.innerHTML = '';
+		subjects.forEach((subject, index) => {
+			const node = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+			const nameInput = node.querySelector('[data-field="name"]') as HTMLInputElement;
+			const presentInput = node.querySelector('[data-field="present"]') as HTMLInputElement;
+			const totalInput = node.querySelector('[data-field="total"]') as HTMLInputElement;
+
+			nameInput.value = subject.name;
+			presentInput.value = String(subject.present);
+			totalInput.value = String(subject.total);
+
+			nameInput.addEventListener('input', () => {
+				subjects[index].name = nameInput.value;
+				save();
+			});
+
+			presentInput.addEventListener('input', () => {
+				subjects[index].present = Math.max(0, Number(presentInput.value) || 0);
+				save();
+				paint();
+			});
+
+			totalInput.addEventListener('input', () => {
+				subjects[index].total = Math.max(0, Number(totalInput.value) || 0);
+				save();
+				paint();
+			});
+
+			node.querySelector('[data-action="attend"]')?.addEventListener('click', () => {
+				subjects[index].present += 1;
+				subjects[index].total += 1;
+				presentInput.value = String(subjects[index].present);
+				totalInput.value = String(subjects[index].total);
+				save();
+				paint();
+			});
+
+			node.querySelector('[data-action="miss"]')?.addEventListener('click', () => {
+				subjects[index].total += 1;
+				totalInput.value = String(subjects[index].total);
+				save();
+				paint();
+			});
+
+			node.querySelector('[data-action="remove"]')?.addEventListener('click', () => {
+				subjects.splice(index, 1);
+				if (!subjects.length) subjects = [{ name: 'Subject 1', present: 0, total: 0 }];
+				save();
+				build();
+			});
+
+			rowsEl.appendChild(node);
+		});
+		paint();
+	}
+
+	addRowBtn.addEventListener('click', () => {
+		subjects.push({ name: `Subject ${subjects.length + 1}`, present: 0, total: 0 });
+		save();
+		build();
+	});
+
+	targetSelect.addEventListener('change', paint);
+
+	build();
+</script>

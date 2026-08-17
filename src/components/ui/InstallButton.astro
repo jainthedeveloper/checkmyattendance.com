@@ -1,0 +1,49 @@
+---
+---
+
+<button
+	id="pwa-install"
+	type="button"
+	hidden
+	aria-label="Install app"
+	title="Install app"
+	class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-hairline text-ink hover:bg-canvas-soft"
+>
+	<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+		<path d="M8 1.5v9M4.5 7l3.5 3.5L11.5 7M2 13.5h12" stroke-linecap="round" stroke-linejoin="round" />
+	</svg>
+</button>
+
+<script>
+	let deferredPrompt: Event | null = null;
+	const button = document.getElementById('pwa-install') as HTMLButtonElement | null;
+
+	window.addEventListener('beforeinstallprompt', (event) => {
+		event.preventDefault();
+		deferredPrompt = event;
+		if (button) {
+			button.hidden = false;
+			button.classList.remove('hidden');
+			button.classList.add('flex');
+		}
+	});
+
+	button?.addEventListener('click', async () => {
+		if (!deferredPrompt) return;
+		// @ts-expect-error - BeforeInstallPromptEvent isn't in lib.dom yet
+		deferredPrompt.prompt();
+		deferredPrompt = null;
+		button.hidden = true;
+		button.classList.add('hidden');
+		button.classList.remove('flex');
+	});
+
+	window.addEventListener('appinstalled', () => {
+		deferredPrompt = null;
+		if (button) {
+			button.hidden = true;
+			button.classList.add('hidden');
+			button.classList.remove('flex');
+		}
+	});
+</script>

@@ -1,0 +1,26 @@
+---
+import MarketingLayout from '../layouts/MarketingLayout.astro';
+import Badge from '../components/ui/Badge.astro';
+import Button from '../components/ui/Button.astro';
+---
+
+<MarketingLayout
+	title="Something Went Wrong"
+	description="Something went wrong on our end. Please try again in a moment."
+	noindex={true}
+>
+	<section class="px-md py-4xl lg:px-lg">
+		<div class="mx-auto max-w-[600px] text-center">
+			<Badge variant="banner">500</Badge>
+			<h1 class="display-xl mt-lg text-ink">Something went wrong on our end.</h1>
+			<p class="body-lg mx-auto mt-sm max-w-[480px] text-body">
+				An unexpected error occurred while loading this page. Try refreshing, or head back to home
+				and give it another shot.
+			</p>
+			<div class="mt-lg flex flex-wrap items-center justify-center gap-sm">
+				<Button href="/" size="md">Back to home</Button>
+				<Button href="/contact" variant="secondary" size="md">Report the issue</Button>
+			</div>
+		</div>
+	</section>
+</MarketingLayout>

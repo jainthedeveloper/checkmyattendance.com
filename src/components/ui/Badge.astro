@@ -1,0 +1,17 @@
+---
+interface Props {
+	variant?: 'secondary' | 'banner';
+	class?: string;
+}
+
+const { variant = 'secondary', class: className = '' } = Astro.props;
+
+const variants = {
+	secondary: 'caption bg-canvas-soft text-body rounded-full px-xs py-[2px]',
+	banner: 'body-sm bg-canvas-soft text-body rounded-full px-sm py-xs',
+};
+---
+
+<span class={`inline-flex items-center ${variants[variant]} ${className}`}>
+	<slot />
+</span>

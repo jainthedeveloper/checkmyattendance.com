@@ -1,0 +1,240 @@
+---
+export const prerender = true;
+
+import MarketingLayout from '../layouts/MarketingLayout.astro';
+import Button from '../components/ui/Button.astro';
+import Card from '../components/ui/Card.astro';
+import MeshGradient from '../components/marketing/MeshGradient.astro';
+import CheckIcon from '../components/ui/CheckIcon.astro';
+import CrossIcon from '../components/ui/CrossIcon.astro';
+import FaqAccordion from '../components/marketing/FaqAccordion.astro';
+
+const features = [
+	{
+		title: 'Every subject, one place.',
+		body: "Most calculators handle one subject at a time. Add your whole timetable and see every subject's percentage side by side.",
+	},
+	{
+		title: 'Target percentage math.',
+		body: 'Set your target once — 75%, 80%, whatever your college requires — and each subject shows exactly where it stands against it.',
+	},
+	{
+		title: 'Simulate before you skip.',
+		body: "See how many classes you can safely miss, or how many you'd need to attend to get back on track, before you decide.",
+	},
+];
+
+const compareRows = [
+	{ label: 'Multi-subject, whole-timetable tracking', us: true, them: false },
+	{ label: 'Simulate attending or skipping your next class', us: true, them: false },
+	{ label: 'Shows exactly how many classes you can safely miss', us: true, them: false },
+	{ label: 'Remembers your subjects between visits, no login', us: true, them: false },
+	{ label: 'Free percentage calculation', us: true, them: true },
+];
+
+const faqs = [
+	{
+		q: 'What is a good attendance percentage to maintain?',
+		a: "Most colleges require at least 75% attendance to be eligible for exams, though some programs set a stricter cutoff. Aim to stay a few percentage points above your college's minimum so a sick day or family emergency doesn't put you at risk of falling short.",
+	},
+	{
+		q: 'How is attendance percentage calculated?',
+		a: 'Attendance percentage is (classes attended ÷ total classes held) × 100. This calculator does that automatically for every subject and updates instantly whenever you add a class.',
+	},
+	{
+		q: 'Is this a 75 percent attendance calculator specifically?',
+		a: "Yes — 75% is the default target since it's the most common college requirement, but you can switch to 60%, 65%, 70%, 80%, 85%, or 90% depending on what your institution requires.",
+	},
+	{
+		q: 'Can KL University (KLU) students use this as their attendance calculator?',
+		a: 'Yes. CheckMyAttendance works for any college or university, including KL University. Just add your subjects and set your target to whatever percentage KLU, or your own institution, requires — there is nothing university-specific to configure.',
+	},
+	{
+		q: 'Do I need to download an attendance calculator app?',
+		a: 'No. CheckMyAttendance works entirely online in your browser — no download, no account, no permissions. It saves your data locally so it feels like an app without actually being one.',
+	},
+	{
+		q: 'Is it really free?',
+		a: 'Yes, completely free with no login required.',
+	},
+];
+
+const faqSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'FAQPage',
+	mainEntity: faqs.map((f) => ({
+		'@type': 'Question',
+		name: f.q,
+		acceptedAnswer: { '@type': 'Answer', text: f.a },
+	})),
+};
+
+const appSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'WebApplication',
+	name: 'CheckMyAttendance',
+	url: 'https://checkmyattendance.com/',
+	applicationCategory: 'EducationApplication',
+	operatingSystem: 'Any',
+	description:
+		'Free online attendance calculator for students. Track attendance across every subject, hit your 75% target, and see exactly how many classes you can safely miss.',
+	offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+---
+
+<MarketingLayout
+	title="Attendance Calculator — Free Online College Bunk Calculator"
+	description="Free attendance calculator for students. Track every subject, hit your 75% target, and see exactly how many classes you can safely miss — no app download, no login."
+	keywords="attendance calculator, 75 attendance calculator, attendance calculator app, kl attendance calculator, attendance calculator online, college attendance calculator, 75 percent attendance calculator"
+>
+	<Fragment slot="head">
+		<script type="application/ld+json" set:html={JSON.stringify(appSchema)} is:inline />
+		<script type="application/ld+json" set:html={JSON.stringify(faqSchema)} is:inline />
+	</Fragment>
+	<section class="relative overflow-hidden px-md py-4xl lg:px-lg lg:py-5xl">
+		<MeshGradient />
+		<div class="mx-auto flex max-w-[760px] flex-col items-center gap-lg text-center">
+			<h1 class="display-xl text-ink">The attendance calculator built the right way.</h1>
+			<p class="body-lg max-w-[560px] text-body">
+				Track every subject at once, not just one. Set your target percentage, see exactly how
+				many classes you can skip or need to attend, and simulate your next class before it happens.
+			</p>
+			<div class="flex flex-wrap items-center justify-center gap-sm">
+				<Button href="/calculator" size="md">Try the calculator</Button>
+			</div>
+			<div class="body-sm flex flex-wrap items-center justify-center gap-sm text-mute">
+				<a href="/about" class="hover:text-ink">About</a>
+				<span aria-hidden="true">·</span>
+				<a href="/contact" class="hover:text-ink">Contact</a>
+				<span aria-hidden="true">·</span>
+				<a href="/privacy-policy" class="hover:text-ink">Privacy policy</a>
+				<span aria-hidden="true">·</span>
+				<a href="/terms" class="hover:text-ink">Terms &amp; conditions</a>
+			</div>
+		</div>
+	</section>
+
+	<section id="features" class="px-md py-4xl lg:px-lg lg:py-5xl">
+		<div class="mx-auto max-w-[1400px]">
+			<div class="mx-auto mb-3xl max-w-[640px] text-center">
+				<h2 class="display-lg text-ink">Everything a bunk calculator needs, nothing it doesn't.</h2>
+			</div>
+			<div class="grid gap-lg md:grid-cols-3">
+				{features.map((f) => (
+					<Card variant="marketing">
+						<h3 class="display-sm mb-xs text-ink">{f.title}</h3>
+						<p class="body-md text-body">{f.body}</p>
+					</Card>
+				))}
+			</div>
+		</div>
+	</section>
+
+	<section id="compare" class="bg-canvas-soft px-md py-5xl lg:px-lg">
+		<div class="mx-auto max-w-[960px]">
+			<div class="mx-auto mb-3xl max-w-[560px] text-center">
+				<h2 class="display-lg text-ink">More than a bunk calculator.</h2>
+				<p class="body-md mt-sm text-body">
+					Most attendance calculators do one thing: turn "present / total" into a percentage,
+					once, and forget it. CheckMyAttendance tracks every subject at once and tells you
+					what to do next.
+				</p>
+			</div>
+			<div class="overflow-hidden rounded-lg bg-canvas shadow-card">
+				<div class="grid grid-cols-[1fr_auto_auto] items-center gap-lg border-b border-hairline px-xl py-md">
+					<span class="body-sm-strong uppercase text-mute">Feature</span>
+					<span class="body-md-strong w-32 text-center text-ink">CheckMyAttendance</span>
+					<span class="body-md-strong w-32 text-center text-mute">Typical calculator</span>
+				</div>
+				{compareRows.map((row) => (
+					<div class="grid grid-cols-[1fr_auto_auto] items-center gap-lg border-b border-hairline px-xl py-md last:border-0">
+						<span class="body-md text-ink">{row.label}</span>
+						<span class="flex w-32 justify-center">
+							{row.us ? <CheckIcon size={20} /> : <CrossIcon size={20} />}
+						</span>
+						<span class="flex w-32 justify-center">
+							{row.them ? <CheckIcon size={20} /> : <CrossIcon size={20} />}
+						</span>
+					</div>
+				))}
+			</div>
+		</div>
+	</section>
+
+	<section id="about" class="px-md py-5xl lg:px-lg">
+		<div class="mx-auto max-w-[760px]">
+			<h2 class="display-lg text-ink">The attendance calculator built for how students actually track attendance</h2>
+			<div class="body-md mt-lg flex flex-col gap-md text-body">
+				<p>
+					"Attendance calculator" is the simplest way to describe what this tool does, but most
+					calculators branded that way only handle one number: present divided by total, for one
+					subject, once. CheckMyAttendance is a free attendance calculator built to handle a full
+					timetable — every subject you're enrolled in, tracked side by side, updated in seconds.
+					Instead of opening a spreadsheet or doing the math yourself every time a professor takes
+					attendance, you get one page that always shows where you stand.
+				</p>
+				<p>
+					Manually tracking attendance across five or six subjects is where most students slip up.
+					A missed class here, a mental note there, and by the time midterms arrive it's easy to
+					lose track of which subjects are safely above target and which ones need urgent
+					attention. An attendance calculator removes that guesswork — every subject recalculates
+					the moment you update a number, so there's no manual arithmetic and no risk of
+					misremembering a percentage that decides whether you're allowed to sit for an exam.
+				</p>
+				<p>
+					Most colleges and universities set a minimum attendance requirement before students are
+					eligible to sit for exams, and 75% is the number used almost everywhere — from state
+					universities to private engineering colleges. That's why this tool defaults to being a
+					75 attendance calculator: enter how many classes you've attended and how many were held,
+					and it instantly tells you whether you're above or below the 75 percent attendance
+					calculator threshold your college enforces. If your institution uses a different cutoff
+					— 60%, 65%, 70%, 80%, 85%, or 90% — you can change the target in one click and every
+					subject recalculates against the new number.
+				</p>
+				<p>
+					This is built as a college attendance calculator first. Whether you're a first-year
+					figuring out how many lectures you can afford to skip, or a final-year student trying to
+					claw back a percentage before the semester ends, the tool is designed around how college
+					timetables actually work — multiple subjects, uneven class counts, and attendance rules
+					that don't forgive a bad month. Students at KL University (KLU) and similar universities
+					that run strict 75% attendance policies use it the same way any other college attendance
+					calculator works: add your subjects, enter your numbers, and let it do the math. There's
+					no KL University-specific setup required — a KL attendance calculator is really just
+					this same calculator, applied to your own subjects and your own institution's target
+					percentage.
+				</p>
+				<p>
+					CheckMyAttendance runs entirely as an attendance calculator online — there's nothing to
+					install, no app store listing, no permissions to grant. Open it in your phone's browser
+					between classes, or on a laptop before you plan your week, and it works exactly the same
+					way. Because it saves your subjects locally in your browser, it behaves like an
+					attendance calculator app without asking you to sign up or hand over an email address.
+					Close the tab, come back tomorrow, and your subjects and numbers are exactly where you
+					left them.
+				</p>
+				<p>
+					Beyond the percentage, the calculator answers the two questions students actually ask:
+					"how many classes can I miss and stay above target?" and "how many do I need to attend
+					in a row to get back on track?" Each subject shows both numbers automatically, and the
+					"Attend next" and "Miss next" buttons let you simulate tomorrow's class before it
+					happens — so you can decide whether skipping is actually safe, instead of guessing and
+					hoping the math works out.
+				</p>
+				<p>
+					It's free, requires no account, and takes less than a minute to set up your full
+					timetable. <a href="/calculator" class="text-ink underline underline-offset-2">Try the calculator now</a>
+					and see exactly where every subject stands.
+				</p>
+			</div>
+		</div>
+	</section>
+
+	<section id="faq" class="bg-canvas-soft px-md py-5xl lg:px-lg">
+		<div class="mx-auto max-w-[760px]">
+			<h2 class="display-lg text-ink">FAQ</h2>
+			<div class="mt-xl">
+				<FaqAccordion faqs={faqs} />
+			</div>
+		</div>
+	</section>
+</MarketingLayout>

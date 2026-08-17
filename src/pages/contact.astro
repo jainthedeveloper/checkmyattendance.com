@@ -1,0 +1,53 @@
+---
+export const prerender = true;
+
+import MarketingLayout from '../layouts/MarketingLayout.astro';
+import Card from '../components/ui/Card.astro';
+import Badge from '../components/ui/Badge.astro';
+import Button from '../components/ui/Button.astro';
+
+const CONTACT_EMAIL = 'hello@checkmyattendance.com';
+---
+
+<MarketingLayout
+	title="Contact Us"
+	description="Get in touch with the CheckMyAttendance team — questions, feedback, or bug reports for the free attendance calculator."
+	keywords="contact checkmyattendance, attendance calculator support, attendance calculator feedback"
+>
+	<section class="px-md py-4xl lg:px-lg">
+		<div class="mx-auto max-w-[760px] text-center">
+			<Badge variant="banner">Contact us</Badge>
+			<h1 class="display-xl mt-lg text-ink">We read every message.</h1>
+			<p class="body-lg mx-auto mt-sm max-w-[600px] text-body">
+				Found a bug, have a feature request, or just want to say hi? Reach out — we usually reply
+				within a day or two.
+			</p>
+		</div>
+	</section>
+
+	<section class="px-md pb-5xl lg:px-lg">
+		<div class="mx-auto max-w-[560px]">
+			<Card variant="marketing-lg" class="text-center">
+				<h2 class="display-sm text-ink">Email us</h2>
+				<p class="body-md mt-xs text-body">The fastest way to reach the team.</p>
+				<Button href={`mailto:${CONTACT_EMAIL}`} size="md" class="mt-lg">
+					{CONTACT_EMAIL}
+				</Button>
+			</Card>
+
+			<div class="body-md mt-3xl flex flex-col gap-md text-body">
+				<h2 class="display-sm text-ink">Before you write in</h2>
+				<p>
+					If your question is about how the calculator works — the target percentage, how "safely
+					miss" is calculated, or whether it works for your college — check the
+					<a href="/calculator#faq" class="text-ink underline underline-offset-2">FAQ on the calculator page</a>
+					first. Most questions are answered there.
+				</p>
+				<p>
+					For anything else — bugs, feature requests, partnership or press inquiries — email us
+					directly at the address above.
+				</p>
+			</div>
+		</div>
+	</section>
+</MarketingLayout>

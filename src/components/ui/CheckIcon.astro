@@ -1,0 +1,11 @@
+---
+interface Props {
+	class?: string;
+	size?: number;
+}
+const { class: className = 'text-present', size = 16 } = Astro.props;
+---
+
+<svg width={size} height={size} viewBox="0 0 16 16" fill="none" class={className}>
+	<path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

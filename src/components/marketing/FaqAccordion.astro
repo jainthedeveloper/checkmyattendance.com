@@ -1,0 +1,27 @@
+---
+interface Props {
+	faqs: { q: string; a: string }[];
+}
+
+const { faqs } = Astro.props;
+---
+
+<div class="flex flex-col divide-y divide-hairline border-t border-hairline">
+	{faqs.map((faq) => (
+		<details class="group py-md">
+			<summary class="flex cursor-pointer list-none items-center justify-between gap-md [&::-webkit-details-marker]:hidden">
+				<span class="display-sm text-ink">{faq.q}</span>
+				<svg
+					class="h-5 w-5 flex-shrink-0 text-mute transition-transform duration-200 group-open:rotate-180"
+					viewBox="0 0 20 20"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.5"
+				>
+					<path d="M5 7.5l5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
+				</svg>
+			</summary>
+			<p class="body-md mt-sm text-body">{faq.a}</p>
+		</details>
+	))}
+</div>
